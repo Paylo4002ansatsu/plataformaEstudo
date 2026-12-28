@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plataforma 80/20 — Oficial Investigador PC TO (2027)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-badge">PC TO • Cebraspe 2027</span>
+        <h1>Plataforma 80/20</h1>
+        <p>Oficial Investigador • 16 semanas • 128h</p>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Painel Geral</span>
+          </span>
+        </button>
+
+        <button class="nav-item" data-view="guia">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Guia 80/20</span>
+          </span>
+          <span class="nav-pill" id="pill-guia">0/0</span>
+        </button>
+
+        <button class="nav-item" data-view="cronograma">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Cronograma</span>
+          </span>
+          <span class="nav-pill" id="pill-crono">0/64</span>
+        </button>
+
+        <button class="nav-item" data-view="videos">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Videoaulas</span>
+          </span>
+          <span class="nav-pill" id="pill-videos">0</span>
+        </button>
+
+        <button class="nav-item" data-view="flashcards">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M6 2h12"/></svg>
+            <span>Flashcards</span>
+          </span>
+          <span class="nav-pill" id="pill-flashcards">0</span>
+        </button>
+
+        <button class="nav-item" data-view="discursiva">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Discursiva 15L</span>
+          </span>
+        </button>
+
+        <button class="nav-item" data-view="revisao">
+          <span class="nav-item-left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span>Revisão &amp; Erros</span>
+          </span>
+          <span class="nav-pill alert" id="pill-revisao">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-progress-wrap">
+          <div class="sidebar-progress-label">
+            <span>Progresso Geral</span>
+            <span id="sb-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="sb-bar" style="width: 0%"></div>
+          </div>
+        </div>
+        <div>Progresso salvo localmente no navegador.</div>
+      </div>
+    </aside>
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menu-btn" aria-label="Abrir menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="topbar-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="global-search" placeholder="Buscar tópico, vídeo ou flashcard...">
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <span class="countdown-chip" id="countdown-chip">Calculando prazo...</span>
+          <button class="icon-btn" id="theme-btn" title="Alternar tema">Escuro</button>
+          <button class="icon-btn" id="export-btn" title="Exportar backup JSON">Exportar</button>
+          <button class="icon-btn" id="import-btn" title="Importar backup JSON">Importar</button>
+          <input type="file" id="import-file" accept=".json" hidden>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="view-section active" id="view-dashboard">
+          <div class="hero-banner">
+            <div>
+              <h2>Rumo à PC TO — Oficial Investigador</h2>
+              <p>Plano enxuto de 128 horas líquidas (4 sessões de 2h por semana, 16 semanas), focado no núcleo 80/20 do edital Cebraspe: 80 questões objetivas sem desconto por erro e discursiva de 15 linhas (20 pontos).</p>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat"><strong id="hero-hours">0h</strong><span>de 128h</span></div>
+              <div class="hero-stat"><strong id="hero-questions">0</strong><span>Questões</span></div>
+              <div class="hero-stat"><strong id="hero-acc">0%</strong><span>Acerto</span></div>
+              <div class="hero-stat"><strong id="hero-days">--</strong><span>Dias</span></div>
+            </div>
+          </div>
+
+          <div class="grid-4">
+            <div class="kpi-card">
+              <span class="kpi-label">Sessões Concluídas</span>
+              <span class="kpi-value" id="kpi-sessions">0/64</span>
+              <span class="kpi-meta" id="kpi-sessions-meta">0% das 16 semanas</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Tópicos Dominados</span>
+              <span class="kpi-value" id="kpi-topics">0/0</span>
+              <span class="kpi-meta" id="kpi-topics-meta">0 marcados para revisar</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Videoaulas</span>
+              <span class="kpi-value" id="kpi-videos">0/0</span>
+              <span class="kpi-meta">Assistidas e catalogadas</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Simulados</span>
+              <span class="kpi-value" id="kpi-simulados">0</span>
+              <span class="kpi-meta" id="kpi-simulados-meta">Mínimo objetiva: 40/80</span>
+            </div>
+          </div>
+
+          <div class="grid-asymmetric">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Peso 80/20 por Disciplina</h3>
+                  <p class="card-subtitle">Clique em uma barra para abrir o guia da matéria. Informática (17q / 24h) confirmada; demais pesos são estimativa editável em <code>data.js</code>.</p>
+                </div>
+                <span class="badge badge-primary">80 questões</span>
+              </div>
+              <div class="bar-chart" id="dash-bar-chart"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Ritual de 2 Horas</h3>
+                  <p class="card-subtitle">Cronômetro dividido em 3 blocos para estudo ativo</p>
+                </div>
+                <span class="badge badge-teal" id="timer-status-badge">Pronto</span>
+              </div>
+              <div class="timer-box">
+                <div class="timer-phases">
+                  <button class="timer-phase-btn active" data-phase="0">Teoria<strong>35 min</strong></button>
+                  <button class="timer-phase-btn" data-phase="1">Questões<strong>65 min</strong></button>
+                  <button class="timer-phase-btn" data-phase="2">Revisão<strong>20 min</strong></button>
+                </div>
+                <div class="timer-display" id="timer-display">35:00</div>
+                <div class="timer-desc" id="timer-desc">Leitura focada, lei seca ou videoaula curta apenas do tópico do dia.</div>
+                <div class="timer-controls">
+                  <button class="btn btn-primary" id="timer-start">Iniciar</button>
+                  <button class="btn" id="timer-reset">Zerar</button>
+                  <button class="btn" id="timer-next">Próximo bloco</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Marcos do Concurso</h3>
+                <p class="card-subtitle">Datas principais até a prova (confirme sempre o edital oficial publicado pela banca)</p>
+              </div>
+            </div>
+            <div class="milestones" id="dash-milestones"></div>
+          </div>
+        </section>
+
+        <section class="view-section" id="view-guia">
+          <div class="view-header">
+            <div>
+              <h2>Guia 80/20 por Disciplina</h2>
+              <p>Tópicos de maior incidência, armadilhas da banca e controle individual de domínio.</p>
+            </div>
+            <div class="filter-bar" id="guia-status-filters" style="margin-bottom: 0;">
+              <button class="pill-btn active" data-status="all">Todos</button>
+              <button class="pill-btn" data-status="pendente">Pendentes</button>
+              <button class="pill-btn" data-status="estudando">Estudando</button>
+              <button class="pill-btn" data-status="revisar">Revisar</button>
+              <button class="pill-btn" data-status="dominado">Dominados</button>
+            </div>
+          </div>
+          <div class="info-note">A distribuição de questões das 11 disciplinas além de Informática (17 questões) e as horas sugeridas são uma estimativa 80/20 editável em <code>data.js</code>. Ajuste conforme o quadro definitivo do edital PC TO.</div>
+          <div class="subjects-layout">
+            <div class="subject-list" id="subject-list"></div>
+            <div class="card" id="subject-detail"></div>
+          </div>
+        </section>
+
+        <section class="view-section" id="view-cronograma">
+          <div class="view-header">
+            <div>
+              <h2>Cronograma de 16 Semanas (128h)</h2>
+              <p>4 sessões de 2 horas por semana. De 04/01/2027 a 25/04/2027 (ou comece antes usando a semana de 28/12 como aquecimento).</p>
+            </div>
+            <span class="badge badge-primary" id="crono-summary-badge">0h concluídas • 0 questões</span>
+          </div>
+
+          <div class="phase-cards" id="phase-cards"></div>
+
+          <div class="filter-bar">
+            <button class="pill-btn active" data-phase-filter="all">Todas as fases</button>
+            <button class="pill-btn" data-phase-filter="1">Fase 1</button>
+            <button class="pill-btn" data-phase-filter="2">Fase 2</button>
+            <button class="pill-btn" data-phase-filter="3">Fase 3</button>
+            <button class="pill-btn" data-phase-filter="4">Fase 4</button>
+            <select class="select-control" id="crono-done-filter">
+              <option value="all">Todas as sessões</option>
+              <option value="pending">Somente pendentes</option>
+              <option value="done">Somente concluídas</option>
+            </select>
+          </div>
+
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Semana</th>
+                    <th>Sessão</th>
+                    <th>Disciplina</th>
+                    <th>Foco (2h)</th>
+                    <th>Q feitas</th>
+                    <th>Acertos</th>
+                    <th>%</th>
+                  </tr>
+                </thead>
+                <tbody id="schedule-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view-section" id="view-videos">
+          <div class="view-header">
+            <div>
+              <h2>Curadoria de Videoaulas</h2>
+              <p>Busque aulas direto no YouTube ou vincule o link de uma aula para assistir aqui dentro pelo player embutido (via <code>server.py</code>).</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 16px;">
+            <div class="card-header">
+              <h3 class="card-title">Adicionar vídeo próprio</h3>
+            </div>
+            <form id="add-video-form">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="vid-title">Título da aula</label>
+                  <input class="input-control" id="vid-title" type="text" placeholder="Ex: Redes Cebraspe - Revisão" required>
+                </div>
+                <div class="form-field">
+                  <label for="vid-subject">Disciplina</label>
+                  <select class="select-control" id="vid-subject"></select>
+                </div>
+                <div class="form-field">
+                  <label for="vid-url">Link do YouTube</label>
+                  <input class="input-control" id="vid-url" type="url" placeholder="https://www.youtube.com/watch?v=..." required>
+                </div>
+                <div class="form-field">
+                  <label for="vid-channel">Professor / Canal</label>
+                  <input class="input-control" id="vid-channel" type="text" placeholder="Opcional">
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Salvar videoaula</button>
+            </form>
+          </div>
+
+          <div class="filter-bar">
+            <select class="select-control" id="video-subject-filter"></select>
+            <button class="pill-btn active" data-video-filter="all">Todas</button>
+            <button class="pill-btn" data-video-filter="pending">Não assistidas</button>
+            <button class="pill-btn" data-video-filter="watched">Assistidas</button>
+          </div>
+
+          <div class="video-grid" id="video-grid"></div>
+        </section>
+
+        <section class="view-section" id="view-flashcards">
+          <div class="view-header">
+            <div>
+              <h2>Flashcards (Recordação Ativa)</h2>
+              <p>Clique no card ou pressione <code>Espaço</code> para virar. Use <code>←</code> e <code>→</code> para navegar.</p>
+            </div>
+            <span class="badge badge-neutral" id="fc-counter">0 / 0</span>
+          </div>
+
+          <div class="filter-bar">
+            <select class="select-control" id="fc-subject-filter"></select>
+            <button class="pill-btn active" data-fc-filter="all">Todos</button>
+            <button class="pill-btn" data-fc-filter="errei">Errei / Revisar</button>
+            <button class="pill-btn" data-fc-filter="pendente">Pendentes</button>
+            <button class="pill-btn" data-fc-filter="dominei">Dominados</button>
+            <button class="btn btn-sm" id="fc-shuffle">Embaralhar</button>
+          </div>
+
+          <div id="fc-stage-wrap"></div>
+
+          <div class="card" style="max-width: 680px; margin: 22px auto 0;">
+            <div class="card-header">
+              <h3 class="card-title">Criar novo flashcard</h3>
+            </div>
+            <form id="add-fc-form">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="fc-new-subject">Disciplina</label>
+                  <select class="select-control" id="fc-new-subject"></select>
+                </div>
+                <div class="form-field">
+                  <label for="fc-new-q">Pergunta (frente)</label>
+                  <input class="input-control" id="fc-new-q" type="text" placeholder="Ex: Qual o prazo do IP com réu preso?" required>
+                </div>
+              </div>
+              <div class="form-field" style="margin-bottom: 12px;">
+                <label for="fc-new-a">Resposta (verso)</label>
+                <textarea class="textarea-control" id="fc-new-a" rows="2" placeholder="Resposta curta e direta..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Adicionar flashcard</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="view-section" id="view-discursiva">
+          <div class="view-header">
+            <div>
+              <h2>Discursiva (15 linhas • 20 pontos)</h2>
+              <p>Simulador de nota no padrão Cebraspe e esqueleto enxuto para não estourar o limite de linhas.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 18px;">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Calculadora de Nota Cebraspe</h3>
+              </div>
+              <div class="info-note">Fórmula: <code>NPD = NC − (k × NE / TL)</code>. Ajuste o fator <code>k</code> conforme a fórmula exata publicada no edital.</div>
+              <div class="slider-row">
+                <label><span>Nota de Conteúdo (NC)</span><strong id="lbl-nc">16,0</strong></label>
+                <input type="range" id="range-nc" min="0" max="20" step="0.5" value="16">
+              </div>
+              <div class="slider-row">
+                <label><span>Erros de Língua Portuguesa (NE)</span><strong id="lbl-ne">2</strong></label>
+                <input type="range" id="range-ne" min="0" max="25" step="1" value="2">
+              </div>
+              <div class="slider-row">
+                <label><span>Total de Linhas Escritas (TL)</span><strong id="lbl-tl">15</strong></label>
+                <input type="range" id="range-tl" min="1" max="15" step="1" value="15">
+              </div>
+              <div class="form-field" style="max-width: 180px;">
+                <label for="input-k">Fator de penalização (k)</label>
+                <input class="input-control" id="input-k" type="number" min="1" max="10" step="0.5" value="2">
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Resultado Estimado</h3>
+              </div>
+              <div class="calc-result pass" id="calc-result">
+                <span class="badge badge-green" id="calc-badge">Acima de 50%</span>
+                <div class="calc-score" id="calc-score">15,73</div>
+                <div id="calc-detail">Desconto gramatical: −0,27 pt (em 20,00 pts)</div>
+              </div>
+              <div class="table-wrap" style="margin-top: 16px;">
+                <table>
+                  <thead><tr><th>Bloco</th><th>Linhas</th><th>Função</th></tr></thead>
+                  <tbody>
+                    <tr><td>Introdução</td><td>2–3</td><td>Apresente o tema e a tese respondendo direto ao comando.</td></tr>
+                    <tr><td>Desenv. 1</td><td>4–5</td><td>Primeiro tópico pedido pelo enunciado + base legal/técnica.</td></tr>
+                    <tr><td>Desenv. 2</td><td>4–5</td><td>Segundo tópico (ou exemplo prático policial + consequência).</td></tr>
+                    <tr><td>Fechamento</td><td>2</td><td>Síntese objetiva sem inventar dados ou repetir frases.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Registro de Redações Treinadas</h3>
+            </div>
+            <form id="add-essay-form">
+              <div class="form-grid">
+                <div class="form-field">
+                  <label for="essay-theme">Tema</label>
+                  <input class="input-control" id="essay-theme" type="text" placeholder="Ex: Cadeia de custódia e prova digital" required>
+                </div>
+                <div class="form-field">
+                  <label for="essay-lines">Linhas (1–15)</label>
+                  <input class="input-control" id="essay-lines" type="number" min="1" max="15" value="15" required>
+                </div>
+                <div class="form-field">
+                  <label for="essay-score">Nota (0–20)</label>
+                  <input class="input-control" id="essay-score" type="number" min="0" max="20" step="0.1" value="16" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Registrar redação</button>
+            </form>
+            <div class="table-wrap" style="margin-top: 14px;">
+              <table>
+                <thead><tr><th>Data</th><th>Tema</th><th>Linhas</th><th>Nota</th><th>Ação</th></tr></thead>
+                <tbody id="essay-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view-section" id="view-revisao">
+          <div class="view-header">
+            <div>
+              <h2>Fila de Revisão, Simulados &amp; Erros</h2>
+              <p>Tudo que você marcou como <strong>Revisar</strong> ou errou nos flashcards aparece automaticamente aqui.</p>
+            </div>
+            <button class="btn btn-danger btn-sm" id="reset-all-btn">Resetar progresso</button>
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 18px;">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Tópicos para Revisar</h3>
+                <span class="badge badge-amber" id="rev-topics-count">0</span>
+              </div>
+              <div id="rev-topics-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Flashcards Errados</h3>
+                <span class="badge badge-red" id="rev-fc-count">0</span>
+              </div>
+              <div id="rev-fc-list"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Simulados Objetivos (80 questões)</h3>
+              </div>
+              <form id="add-sim-form">
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="sim-name">Nome / Prova</label>
+                    <input class="input-control" id="sim-name" type="text" placeholder="Ex: Simulado #1" required>
+                  </div>
+                  <div class="form-field">
+                    <label for="sim-score">Acertos (0–80)</label>
+                    <input class="input-control" id="sim-score" type="number" min="0" max="80" value="50" required>
+                  </div>
+                  <div class="form-field">
+                    <label for="sim-essay">Discursiva (opcional)</label>
+                    <input class="input-control" id="sim-essay" type="number" min="0" max="20" step="0.1" placeholder="0–20">
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Registrar simulado</button>
+              </form>
+              <div class="table-wrap" style="margin-top: 14px;">
+                <table>
+                  <thead><tr><th>Data</th><th>Simulado</th><th>Nota</th><th>Status</th><th></th></tr></thead>
+                  <tbody id="sim-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">Caderno de Erros Rápido</h3>
+              </div>
+              <form id="add-err-form">
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="err-subject">Disciplina</label>
+                    <select class="select-control" id="err-subject"></select>
+                  </div>
+                </div>
+                <div class="form-field" style="margin-bottom: 10px;">
+                  <label for="err-note">O que errei / Regra correta</label>
+                  <textarea class="textarea-control" id="err-note" rows="2" placeholder="Ex: Confundi prazo de IP da Justiça Federal (15+15) com o comum (10 preso / 30 solto)..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-teal btn-sm">Salvar erro</button>
+              </form>
+              <div id="err-list" style="margin-top: 14px;"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="video-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">Videoaula</h3>
+          <div class="card-subtitle" id="modal-subtitle"></div>
+        </div>
+        <button class="btn btn-sm" id="modal-close">Fechar</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
