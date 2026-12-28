@@ -2286,3 +2286,16 @@ textarea:focus-visible {
     display: block;
   }
 }
+
+/* ---------- Ajuste fino: selects inline na barra de filtros ---------- */
+.filter-bar > .select-control {
+  width: auto;
+  flex: 0 1 270px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .filter-bar > .select-control {
+    flex-basis: 100%;
+  }
+}
