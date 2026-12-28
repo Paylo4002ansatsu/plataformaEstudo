@@ -266,6 +266,7 @@
     const m = computeMetrics();
     document.getElementById("sidebar-pct").textContent = `${m.pct}%`;
     document.getElementById("sidebar-bar").style.width = `${m.pct}%`;
+    document.querySelector(".sidebar .progress-track").setAttribute("aria-valuenow", String(m.pct));
     document.getElementById("sidebar-hours").textContent =
       `${m.doneHours}h de ${DATA.meta.totalHours}h • Salvo localmente`;
 
@@ -300,10 +301,14 @@
       sec.classList.toggle("active", sec.id === "view-" + view);
     });
     document.querySelectorAll("#sidebar-nav .nav-item").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.view === view);
+      const isActive = btn.dataset.view === view;
+      btn.classList.toggle("active", isActive);
+      if (isActive) btn.setAttribute("aria-current", "page");
+      else btn.removeAttribute("aria-current");
     });
     document.getElementById("sidebar").classList.remove("open");
     document.getElementById("sidebar-overlay").classList.remove("open");
+    document.getElementById("menu-btn").setAttribute("aria-expanded", "false");
 
     if (view === "dashboard") renderDashboard();
     if (view === "disciplinas") renderSubjects();
@@ -334,9 +339,16 @@
       .join("");
 
     chartEl.querySelectorAll("[data-open-subject]").forEach((row) => {
-      row.addEventListener("click", () => {
+      row.setAttribute("tabindex", "0");
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-label", `Abrir guia da disciplina ${row.querySelector(".bar-label")?.textContent.trim() || ""}`);
+      const openSubject = () => {
         activeSubjectId = row.dataset.openSubject;
         switchView("disciplinas");
+      };
+      row.addEventListener("click", openSubject);
+      row.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openSubject(); }
       });
     });
 
@@ -361,7 +373,7 @@
     const phasesEl = document.getElementById("timer-phases");
     phasesEl.innerHTML = TIMER_PHASES.map(
       (p, i) => `
-      <button class="timer-phase-btn ${i === activeTimerPhase ? "active" : ""}" data-tphase="${i}" type="button">
+      <button class="timer-phase-btn ${i === activeTimerPhase ? "active" : ""}" data-tphase="${i}" type="button" aria-pressed="${i === activeTimerPhase}">
         <strong>${esc(p.label)}</strong>
         ${p.minutes} min
       </button>`
@@ -424,7 +436,7 @@
           ? "badge-purple"
           : "badge-neutral";
         return `
-          <button class="subject-tab ${s.id === activeSubjectId ? "active" : ""}" data-sid="${esc(s.id)}" type="button">
+          <button class="subject-tab ${s.id === activeSubjectId ? "active" : ""}" data-sid="${esc(s.id)}" type="button" aria-current="${s.id === activeSubjectId ? "true" : "false"}">
             <div class="subject-tab-top">
               <span>${esc(s.short)}</span>
               <span class="badge ${badgeCls}">${esc(s.priority.split("—")[0].trim())}</span>
@@ -475,7 +487,7 @@
                   <span class="badge ${levelBadge}">${esc(t.level || "Alta")}</span>
                 </div>
                 <div class="topic-controls">
-                  <select class="select-control" data-topic-status="${esc(t.id)}">
+                  <select class="select-control" data-topic-status="${esc(t.id)}" aria-label="Status de domínio do tópico ${esc(t.title)}">
                     <option value="pendente" ${st === "pendente" ? "selected" : ""}>Não iniciado</option>
                     <option value="estudando" ${st === "estudando" ? "selected" : ""}>Estudando</option>
                     <option value="revisar" ${st === "revisar" ? "selected" : ""}>Revisar</option>
@@ -532,7 +544,7 @@
     filtersEl.innerHTML = filterOpts
       .map(
         (f) =>
-          `<button class="pill-btn ${schedulePhaseFilter === f.id ? "active" : ""}" data-pfilter="${esc(f.id)}" type="button">${esc(f.label)}</button>`
+          `<button class="pill-btn ${schedulePhaseFilter === f.id ? "active" : ""}" data-pfilter="${esc(f.id)}" type="button" aria-pressed="${schedulePhaseFilter === f.id}">${esc(f.label)}</button>`
       )
       .join("");
     filtersEl.querySelectorAll("[data-pfilter]").forEach((btn) => {
@@ -568,15 +580,15 @@
           <tr>
             <td>
               <label class="sess-check ${done ? "checked" : ""}">
-                <input type="checkbox" data-sess="${esc(s.id)}" ${done ? "checked" : ""}>
+                <input type="checkbox" data-sess="${esc(s.id)}" ${done ? "checked" : ""} aria-label="Marcar sessão ${esc(s.focus)} como concluída">
               </label>
             </td>
             <td><strong>S${String(s.week).padStart(2, "0")}</strong></td>
             <td><span class="badge badge-neutral">${esc(s.slot)}</span> ${esc(s.date)}</td>
             <td><span class="badge badge-primary">${esc(subj.short)}</span></td>
             <td style="${done ? "text-decoration:line-through;color:var(--text-muted);" : ""}">${esc(s.focus)}</td>
-            <td><input class="mini-input" type="number" min="0" data-sq="${esc(s.id)}" value="${esc(st.q)}" placeholder="0"></td>
-            <td><input class="mini-input" type="number" min="0" data-sa="${esc(s.id)}" value="${esc(st.a)}" placeholder="0"></td>
+            <td><input class="mini-input" type="number" min="0" data-sq="${esc(s.id)}" value="${esc(st.q)}" placeholder="0" aria-label="Questões feitas na sessão ${esc(s.focus)}"></td>
+            <td><input class="mini-input" type="number" min="0" data-sa="${esc(s.id)}" value="${esc(st.a)}" placeholder="0" aria-label="Acertos na sessão ${esc(s.focus)}"></td>
             <td data-spct="${esc(s.id)}">${pctText}</td>
           </tr>`;
       })
@@ -618,7 +630,7 @@
     filtersEl.innerHTML = opts
       .map(
         (s) =>
-          `<button class="pill-btn ${videoSubjectFilter === s.id ? "active" : ""}" data-vfilter="${esc(s.id)}" type="button">${esc(s.short)}</button>`
+          `<button class="pill-btn ${videoSubjectFilter === s.id ? "active" : ""}" data-vfilter="${esc(s.id)}" type="button" aria-pressed="${videoSubjectFilter === s.id}">${esc(s.short)}</button>`
       )
       .join("");
     filtersEl.querySelectorAll("[data-vfilter]").forEach((btn) => {
@@ -647,14 +659,14 @@
         const watched = !!state.watchedVideos[v.id];
         const hasEmbed = !!v.ytId;
         const thumbHtml = hasEmbed
-          ? `<img src="https://i.ytimg.com/vi/${esc(v.ytId)}/hqdefault.jpg" alt="${esc(v.title)}" loading="lazy">`
+          ? `<img src="https://i.ytimg.com/vi/${esc(v.ytId)}/hqdefault.jpg" alt="" aria-hidden="true" loading="lazy">`
           : `<div style="color:#cbd5e1;font-weight:700;padding:18px;text-align:center;">${esc(subj.name)}</div>`;
         const delBtn = v.custom
-          ? `<button class="btn btn-sm btn-danger" data-del-vid="${esc(v.id)}" type="button">Excluir</button>`
+          ? `<button class="btn btn-sm btn-danger" data-del-vid="${esc(v.id)}" type="button" aria-label="Excluir vídeo ${esc(v.title)}">Excluir</button>`
           : "";
         return `
           <article class="video-card ${watched ? "watched" : ""}">
-            <div class="video-thumb" data-play-vid="${esc(v.id)}">
+            <div class="video-thumb" data-play-vid="${esc(v.id)}" role="button" tabindex="0" aria-label="${hasEmbed ? "Assistir" : "Buscar"} vídeo: ${esc(v.title)}">
               ${thumbHtml}
               <div class="video-play-overlay">
                 <span class="play-circle">
@@ -672,12 +684,12 @@
               <div class="video-channel">${esc(v.channel || "YouTube")}</div>
               <div class="video-actions">
                 <label class="watch-check">
-                  <input type="checkbox" data-watch-vid="${esc(v.id)}" ${watched ? "checked" : ""}>
+                  <input type="checkbox" data-watch-vid="${esc(v.id)}" ${watched ? "checked" : ""} aria-label="Marcar vídeo ${esc(v.title)} como assistido">
                   Assistido
                 </label>
                 <div style="display:flex;gap:6px;">
                   ${delBtn}
-                  <button class="btn btn-sm btn-primary" data-play-vid="${esc(v.id)}" type="button">${hasEmbed ? "Assistir" : "Buscar"}</button>
+                  <button class="btn btn-sm btn-primary" data-play-vid="${esc(v.id)}" type="button" aria-label="${hasEmbed ? "Assistir" : "Buscar no YouTube"}: ${esc(v.title)}">${hasEmbed ? "Assistir" : "Buscar"}</button>
                 </div>
               </div>
             </div>
@@ -707,6 +719,12 @@
     });
 
     grid.querySelectorAll("[data-play-vid]").forEach((el) => {
+      el.addEventListener("keydown", (ev) => {
+        if ((ev.key === "Enter" || ev.key === " ") && el.classList.contains("video-thumb")) {
+          ev.preventDefault();
+          el.click();
+        }
+      });
       el.addEventListener("click", () => {
         const v = getAllVideos().find((x) => x.id === el.dataset.playVid);
         if (!v) return;
@@ -730,12 +748,19 @@
         <span class="kpi-meta">${esc(video.channel || "YouTube")}</span>
         <a class="btn btn-sm" href="https://www.youtube.com/watch?v=${esc(video.ytId)}" target="_blank" rel="noopener noreferrer">Abrir no YouTube</a>
       </div>`;
-    document.getElementById("video-modal").classList.add("open");
+    const modalEl = document.getElementById("video-modal");
+    modalEl.classList.add("open");
+    modalEl.removeAttribute("aria-hidden");
+    document.getElementById("modal-close").focus();
   }
 
   function closeVideoModal() {
-    document.getElementById("video-modal").classList.remove("open");
+    const modalEl = document.getElementById("video-modal");
+    if (!modalEl.classList.contains("open")) return;
+    modalEl.classList.remove("open");
+    modalEl.setAttribute("aria-hidden", "true");
     document.getElementById("modal-body").innerHTML = "";
+    document.querySelector(".video-thumb")?.focus();
   }
 
   function getFilteredDeck() {
@@ -760,6 +785,9 @@
     const cardEl = document.getElementById("flashcard");
     const delBtn = document.getElementById("fc-delete-custom");
     cardEl.classList.remove("flipped");
+    cardEl.setAttribute("aria-pressed", "false");
+    cardEl.querySelector(".flashcard-back").setAttribute("aria-hidden", "true");
+    cardEl.querySelector(".flashcard-face:not(.flashcard-back)").removeAttribute("aria-hidden");
 
     if (deck.length === 0) {
       document.getElementById("fc-counter").textContent = "0 / 0";
@@ -823,6 +851,8 @@
     const linesBadge = document.getElementById("disc-lines");
     linesBadge.textContent = `${lines} / ${maxLines} linhas`;
     linesBadge.className = lines > maxLines ? "badge badge-red" : "badge badge-primary";
+    if (lines > maxLines) linesBadge.setAttribute("aria-live", "polite");
+    else linesBadge.removeAttribute("aria-live");
     document.getElementById("disc-words").textContent = `${words} palavras`;
     document.getElementById("disc-chars").textContent = `${txt.length} caracteres`;
   }
@@ -844,8 +874,8 @@
               <span class="badge badge-amber">${esc(t.subjectName)}</span>
             </div>
             <div style="display:flex;gap:6px;">
-              <button class="btn btn-sm" data-open-topic-subj="${esc(t.subjectId)}" type="button">Abrir</button>
-              <button class="btn btn-sm btn-teal" data-done-topic="${esc(t.id)}" type="button">Dominar</button>
+              <button class="btn btn-sm" data-open-topic-subj="${esc(t.subjectId)}" type="button" aria-label="Abrir tópico ${esc(t.title)} no guia da disciplina">Abrir</button>
+              <button class="btn btn-sm btn-teal" data-done-topic="${esc(t.id)}" type="button" aria-label="Marcar tópico ${esc(t.title)} como dominado">Dominar</button>
             </div>
           </div>`
         )
@@ -880,7 +910,7 @@
               <strong style="display:block;font-size:13px;">${esc(c.q)}</strong>
               <span class="badge badge-amber">${esc(getSubject(getSubjId(c)).short)}</span>
             </div>
-            <button class="btn btn-sm" data-open-fc="${esc(c.id)}" type="button">Praticar</button>
+            <button class="btn btn-sm" data-open-fc="${esc(c.id)}" type="button" aria-label="Praticar flashcard: ${esc(c.q)}">Praticar</button>
           </div>`
         )
         .join("");
@@ -916,7 +946,7 @@
               <td><span class="badge ${badge}">${pct}%</span></td>
               <td>${esc(s.time || "—")}</td>
               <td>${esc(s.notes || "—")}</td>
-              <td><button class="btn btn-sm btn-danger" data-del-sim="${esc(s.id)}" type="button">Excluir</button></td>
+              <td><button class="btn btn-sm btn-danger" data-del-sim="${esc(s.id)}" type="button" aria-label="Excluir simulado ${esc(s.name)}">Excluir</button></td>
             </tr>`;
         })
         .join("");
@@ -964,7 +994,7 @@
               <td><span class="badge badge-primary">${esc(subj.short)}</span></td>
               <td><strong>${esc(e.topic)}</strong></td>
               <td>${esc(e.note)}</td>
-              <td><button class="btn btn-sm btn-danger" data-del-err="${esc(e.id)}" type="button">Excluir</button></td>
+              <td><button class="btn btn-sm btn-danger" data-del-err="${esc(e.id)}" type="button" aria-label="Excluir erro do tópico ${esc(e.topic)}">Excluir</button></td>
             </tr>`;
         })
         .join("");
@@ -1000,12 +1030,16 @@
     const sidebar = document.getElementById("sidebar");
     const overlay = document.getElementById("sidebar-overlay");
     document.getElementById("menu-btn").addEventListener("click", () => {
-      sidebar.classList.toggle("open");
-      overlay.classList.toggle("open");
+      const isOpen = sidebar.classList.toggle("open");
+      overlay.classList.toggle("open", isOpen);
+      document.getElementById("menu-btn").setAttribute("aria-expanded", String(isOpen));
+      document.getElementById("menu-btn").setAttribute("aria-label", isOpen ? "Fechar menu" : "Abrir menu");
     });
     overlay.addEventListener("click", () => {
       sidebar.classList.remove("open");
       overlay.classList.remove("open");
+      document.getElementById("menu-btn").setAttribute("aria-expanded", "false");
+      document.getElementById("menu-btn").setAttribute("aria-label", "Abrir menu");
     });
 
     document.getElementById("theme-toggle").addEventListener("click", () => {
@@ -1176,12 +1210,25 @@
       fcIndex = 0;
       renderFlashcard();
     });
-    document.getElementById("flashcard").addEventListener("click", () => {
-      document.getElementById("flashcard").classList.toggle("flipped");
+    const flipFlashcard = () => {
+      const card = document.getElementById("flashcard");
+      const flipped = card.classList.toggle("flipped");
+      card.setAttribute("aria-pressed", String(flipped));
+      const back = card.querySelector(".flashcard-back");
+      const front = card.querySelector(".flashcard-face:not(.flashcard-back)");
+      if (flipped) {
+        back.removeAttribute("aria-hidden");
+        front.setAttribute("aria-hidden", "true");
+      } else {
+        back.setAttribute("aria-hidden", "true");
+        front.removeAttribute("aria-hidden");
+      }
+    };
+    document.getElementById("flashcard").addEventListener("click", flipFlashcard);
+    document.getElementById("flashcard").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); flipFlashcard(); }
     });
-    document.getElementById("fc-flip-btn").addEventListener("click", () => {
-      document.getElementById("flashcard").classList.toggle("flipped");
-    });
+    document.getElementById("fc-flip-btn").addEventListener("click", flipFlashcard);
     document.getElementById("fc-prev").addEventListener("click", () => {
       fcIndex -= 1;
       renderFlashcard();
