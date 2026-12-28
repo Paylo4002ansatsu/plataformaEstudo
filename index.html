@@ -298,9 +298,11 @@
           <div class="view-header">
             <div>
               <h2>Flashcards de Revisão Ativa</h2>
-              <p>Clique no cartão para virar e avalie se dominou ou se precisa revisar.</p>
+              <p>Estude por disciplina ou com o baralho completo: vire o cartão, responda em voz alta e avalie sua lembrança.</p>
             </div>
           </div>
+
+          <div class="fc-summary" id="fc-summary" aria-label="Resumo do baralho por disciplina"></div>
 
           <div class="filter-bar">
             <select class="select-control" id="fc-subject-filter" aria-label="Filtrar flashcards por disciplina"></select>
@@ -314,6 +316,11 @@
             <button class="btn btn-sm" id="fc-next" type="button">Próximo</button>
           </div>
 
+          <div class="fc-progress" role="progressbar" aria-label="Progresso no baralho atual" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="fc-progress">
+            <div class="fc-progress-fill" id="fc-progress-fill"></div>
+          </div>
+          <p class="fc-status" id="fc-status" aria-live="polite"></p>
+
           <div class="flashcard-stage">
             <div class="flashcard" id="flashcard" role="button" tabindex="0" aria-label="Flashcard. Pressione Enter ou Espaço para virar o cartão." aria-pressed="false">
               <div class="flashcard-face">
@@ -322,7 +329,7 @@
                   <span class="fc-hint">Pergunta</span>
                 </div>
                 <div class="fc-question" id="fc-question">Nenhum flashcard encontrado.</div>
-                <div class="fc-hint">Clique no cartão para virar</div>
+                <div class="fc-hint">Clique no cartão ou pressione Espaço para virar</div>
               </div>
               <div class="flashcard-face flashcard-back" aria-hidden="true">
                 <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -334,11 +341,20 @@
               </div>
             </div>
             <div class="fc-actions">
-              <button class="btn btn-danger" id="fc-mark-review" type="button">Errei — Revisar</button>
-              <button class="btn" id="fc-flip-btn" type="button">Virar Cartão</button>
-              <button class="btn btn-teal" id="fc-mark-done" type="button">Acertei — Dominei</button>
+              <button class="btn btn-danger" id="fc-mark-review" type="button">Errei — Revisar <span class="fc-key">2</span></button>
+              <button class="btn" id="fc-flip-btn" type="button">Virar Cartão <span class="fc-key">Espaço</span></button>
+              <button class="btn btn-teal" id="fc-mark-done" type="button">Acertei — Dominei <span class="fc-key">1</span></button>
               <button class="btn btn-sm btn-danger" id="fc-delete-custom" type="button" hidden>Excluir card</button>
             </div>
+            <p class="fc-shortcuts">Atalhos: <kbd>Espaço</kbd> virar · <kbd>1</kbd> dominar · <kbd>2</kbd> revisar · <kbd>←</kbd>/<kbd>→</kbd> anterior/próximo</p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Todos os flashcards</h3>
+              <span class="badge badge-neutral" id="fc-list-count"></span>
+            </div>
+            <div class="fc-grid" id="fc-grid"></div>
           </div>
 
           <div class="card">

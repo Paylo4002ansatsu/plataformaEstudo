@@ -796,6 +796,13 @@
       document.getElementById("fc-question").textContent = "Nenhum flashcard para o filtro atual.";
       document.getElementById("fc-answer").textContent = "—";
       delBtn.hidden = true;
+      document.getElementById("fc-status").textContent =
+        "Nenhum card neste filtro. Troque a disciplina ou desmarque “Apenas marcados para revisar”.";
+      const prog = document.getElementById("fc-progress");
+      prog.setAttribute("aria-valuenow", "0");
+      document.getElementById("fc-progress-fill").style.width = "0%";
+      renderFcSummary();
+      renderFcGrid(deck);
       return;
     }
 
@@ -812,6 +819,72 @@
     document.getElementById("fc-question").textContent = card.q;
     document.getElementById("fc-answer").textContent = card.a;
     delBtn.hidden = !card.custom;
+
+    const pct = Math.round(((fcIndex + 1) / deck.length) * 100);
+    document.getElementById("fc-progress").setAttribute("aria-valuenow", String(pct));
+    document.getElementById("fc-progress-fill").style.width = pct + "%";
+    const done = deck.filter((c) => state.fcStatus[c.id] === "dominado").length;
+    const review = deck.filter((c) => state.fcStatus[c.id] === "revisar").length;
+    document.getElementById("fc-status").textContent =
+      `${subj.name} · card ${fcIndex + 1} de ${deck.length} · ${done} dominados · ${review} para revisar`;
+
+    renderFcSummary();
+    renderFcGrid(deck);
+  }
+
+  function renderFcSummary() {
+    const wrap = document.getElementById("fc-summary");
+    if (!wrap) return;
+    const all = getAllFlashcards();
+    const chips = [`<button type="button" class="fc-chip ${fcSubjectFilter === "all" ? "active" : ""}" data-fc-subj="all" aria-pressed="${fcSubjectFilter === "all"}">Todas <span class="fc-chip-count">${all.length}</span></button>`];
+    DATA.subjects.forEach((s) => {
+      const cards = all.filter((c) => getSubjId(c) === s.id);
+      const review = cards.filter((c) => state.fcStatus[c.id] === "revisar").length;
+      const active = fcSubjectFilter === s.id ? " active" : "";
+      chips.push(
+        `<button type="button" class="fc-chip${active}" data-fc-subj="${esc(s.id)}" aria-pressed="${fcSubjectFilter === s.id}" aria-label="Estudar flashcards de ${esc(s.name)}">${esc(s.short)} <span class="fc-chip-count">${cards.length}</span>${review ? `<span class="fc-chip-review">${review} revisar</span>` : ""}</button>`
+      );
+    });
+    wrap.innerHTML = chips.join("");
+    wrap.querySelectorAll("[data-fc-subj]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        fcSubjectFilter = btn.dataset.fcSubj;
+        const sel = document.getElementById("fc-subject-filter");
+        if (sel) sel.value = fcSubjectFilter;
+        fcIndex = 0;
+        renderFlashcard();
+      });
+    });
+  }
+
+  function renderFcGrid(deck) {
+    const grid = document.getElementById("fc-grid");
+    if (!grid) return;
+    document.getElementById("fc-list-count").textContent = `${deck.length} ${deck.length === 1 ? "card" : "cards"}`;
+    if (!deck.length) {
+      grid.innerHTML = `<p style="color:var(--text-muted);font-size:13.5px;">Nenhum card neste filtro.</p>`;
+      return;
+    }
+    grid.innerHTML = deck
+      .map((c, i) => {
+        const subj = getSubject(getSubjId(c));
+        const st = state.fcStatus[c.id];
+        const badge =
+          st === "dominado"
+            ? `<span class="badge badge-teal">Dominado</span>`
+            : st === "revisar"
+              ? `<span class="badge badge-red">Revisar</span>`
+              : `<span class="badge badge-neutral">Novo</span>`;
+        return `<button type="button" class="fc-mini ${i === fcIndex ? "current" : ""}" data-fc-jump="${i}" aria-label="Estudar: ${esc(c.q)}"><span class="fc-mini-q">${esc(c.q)}</span><span class="fc-mini-meta"><span class="badge badge-primary">${esc(subj.short)}</span>${badge}</span></button>`;
+      })
+      .join("");
+    grid.querySelectorAll("[data-fc-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        fcIndex = Number(btn.dataset.fcJump);
+        renderFlashcard();
+        document.getElementById("flashcard").focus();
+      });
+    });
   }
 
   function updateDiscursivaCalc() {
@@ -1238,7 +1311,7 @@
       renderFlashcard();
     });
     document.getElementById("fc-shuffle").addEventListener("click", () => {
-      const ids = getAllFlashcards().map((c) => c.id);
+      const ids = getFilteredDeck().map((c) => c.id);
       for (let i = ids.length - 1; i > 0; i -= 1) {
         const j = Math.floor(Math.random() * (i + 1));
         [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -1247,6 +1320,25 @@
       fcIndex = 0;
       renderFlashcard();
       toast("Baralho embaralhado.");
+    });
+    // Atalhos de teclado da tela de flashcards (fora de campos de texto/select)
+    document.addEventListener("keydown", (ev) => {
+      const fcView = document.getElementById("view-flashcards");
+      if (!fcView || !fcView.classList.contains("active")) return;
+      const tag = (ev.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "select" || tag === "textarea") return;
+      if (ev.key === " " && ev.target.id !== "flashcard") {
+        ev.preventDefault();
+        flipFlashcard();
+      } else if (ev.key === "1") {
+        document.getElementById("fc-mark-done").click();
+      } else if (ev.key === "2") {
+        document.getElementById("fc-mark-review").click();
+      } else if (ev.key === "ArrowRight") {
+        document.getElementById("fc-next").click();
+      } else if (ev.key === "ArrowLeft") {
+        document.getElementById("fc-prev").click();
+      }
     });
     document.getElementById("fc-mark-review").addEventListener("click", () => {
       const deck = getFilteredDeck();
