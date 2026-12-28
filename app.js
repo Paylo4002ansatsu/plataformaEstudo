@@ -40,6 +40,8 @@
     customVideos: [],
     customFlashcards: [],
     fcStatus: {},
+    fcSR: {},
+    fcLog: [],
     discDraft: "",
     simulados: [],
     errors: []
@@ -84,6 +86,8 @@
     if (Array.isArray(raw.customVideos)) base.customVideos = raw.customVideos;
     if (Array.isArray(raw.customFlashcards)) base.customFlashcards = raw.customFlashcards;
     if (raw.fcStatus && typeof raw.fcStatus === "object") base.fcStatus = raw.fcStatus;
+    if (raw.fcSR && typeof raw.fcSR === "object") base.fcSR = raw.fcSR;
+    if (Array.isArray(raw.fcLog)) base.fcLog = raw.fcLog;
     if (typeof raw.discDraft === "string") base.discDraft = raw.discDraft;
     if (Array.isArray(raw.simulados)) base.simulados = raw.simulados;
     if (Array.isArray(raw.errors)) base.errors = raw.errors;
@@ -274,6 +278,11 @@
     document.getElementById("nav-sessions-pill").textContent = `${m.doneSessions}/${m.totalSessions}`;
     document.getElementById("nav-videos-pill").textContent = String(m.totalVideos);
     document.getElementById("nav-fc-pill").textContent = String(m.totalFlashcards);
+    const duePill = document.getElementById("nav-fc-due-pill");
+    if (duePill) {
+      duePill.textContent = String(fcDueCount());
+      duePill.classList.toggle("alert", fcDueCount() > 0);
+    }
     const revPill = document.getElementById("nav-review-pill");
     revPill.textContent = String(m.totalReviews);
     revPill.classList.toggle("alert", m.totalReviews > 0);
@@ -315,7 +324,136 @@
     if (view === "cronograma") renderSchedule();
     if (view === "videos") renderVideos();
     if (view === "flashcards") renderFlashcard();
+    if (view === "estatisticas") renderFcStats();
     if (view === "revisao") renderRevisao();
+  }
+
+  /* ----- Revisão espaçada (SM-2 simplificado) ----- */
+  function fcDayKey(date) {
+    const d = date || new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function fcAddDays(days) {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return fcDayKey(d);
+  }
+
+  function fcGetSR(id) {
+    return state.fcSR[id] || { reps: 0, interval: 0, ease: 2.5, due: null, lastDay: null };
+  }
+
+  function fcGradeCard(id, known) {
+    const today = fcDayKey();
+    const sr = fcGetSR(id);
+    let reps, interval, ease = sr.ease;
+    if (!known) {
+      reps = 0;
+      interval = 1;
+      ease = Math.max(1.3, ease - 0.2);
+    } else if (sr.reps === 0) {
+      reps = 1;
+      interval = 1;
+    } else if (sr.reps === 1) {
+      reps = 2;
+      interval = 6;
+    } else {
+      reps = sr.reps + 1;
+      interval = Math.round(sr.interval * ease);
+      ease = Math.min(2.8, ease + 0.05);
+    }
+    state.fcSR[id] = { reps, interval, ease: Math.round(ease * 100) / 100, due: fcAddDays(interval), lastDay: today };
+    state.fcLog.push({ id, ok: !!known, day: today, ts: Date.now() });
+    if (state.fcLog.length > 500) state.fcLog = state.fcLog.slice(-500);
+  }
+
+  function fcIsDue(id) {
+    const sr = state.fcSR[id];
+    if (!sr) return true;
+    return !sr.due || sr.due <= fcDayKey();
+  }
+
+  function fcDueCount() {
+    return getAllFlashcards().filter((c) => fcIsDue(c.id)).length;
+  }
+
+  function fcDueLabel(id) {
+    const sr = state.fcSR[id];
+    if (!sr || !sr.due) return "Novo";
+    const today = fcDayKey();
+    if (sr.due < today) return "Atrasado";
+    if (sr.due === today) return "Hoje";
+    const diff = Math.round((new Date(sr.due + "T12:00:00") - new Date(today + "T12:00:00")) / 86400000);
+    return `em ${diff} ${diff === 1 ? "dia" : "dias"}`;
+  }
+
+  function renderFcStats() {
+    const all = getAllFlashcards();
+    const log = Array.isArray(state.fcLog) ? state.fcLog : [];
+    const today = fcDayKey();
+    const totalReviews = log.length;
+    const correct = log.filter((e) => e.ok).length;
+    const accuracy = totalReviews ? Math.round((correct / totalReviews) * 100) : 0;
+    const mastered = all.filter((c) => state.fcStatus[c.id] === "dominado").length;
+    const due = all.filter((c) => fcIsDue(c.id)).length;
+    const todayReviews = log.filter((e) => e.day === today).length;
+
+    document.getElementById("fc-stats-kpis").innerHTML = [
+      ["Cards no baralho", String(all.length), `${mastered} dominados`],
+      ["Avaliações registradas", String(totalReviews), `${todayReviews} hoje`],
+      ["Taxa de acerto", totalReviews ? accuracy + "%" : "—", `${correct} acertos de ${totalReviews}`],
+      ["Para revisar hoje", String(due), "vencidos + novos"]
+    ]
+      .map(
+        ([label, value, meta]) =>
+          `<div class="kpi-card"><span class="kpi-label">${label}</span><span class="kpi-value">${value}</span><span class="kpi-meta">${meta}</span></div>`
+      )
+      .join("");
+
+    document.getElementById("fc-stats-period").textContent = totalReviews ? `${totalReviews} avaliações` : "sem avaliações ainda";
+
+    const chart = document.getElementById("fc-stats-chart");
+    chart.innerHTML = DATA.subjects
+      .map((s) => {
+        const cards = all.filter((c) => getSubjId(c) === s.id);
+        const entries = log.filter((e) => {
+          const card = all.find((c) => c.id === e.id);
+          return card && getSubjId(card) === s.id;
+        });
+        const ok = entries.filter((e) => e.ok).length;
+        const pct = entries.length ? Math.round((ok / entries.length) * 100) : 0;
+        const dom = cards.filter((c) => state.fcStatus[c.id] === "dominado").length;
+        return `<div class="fc-stat-row"><span class="fc-stat-name">${esc(s.short)}</span><div class="bar-track" role="progressbar" aria-label="Taxa de acerto em ${esc(s.name)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="bar-fill" style="width:${pct}%"></div></div><span class="fc-stat-meta">${entries.length ? pct + "%" : "—"} · ${dom}/${cards.length}</span></div>`;
+      })
+      .join("");
+
+    const srBox = document.getElementById("fc-stats-sr");
+    const inXDays = (n) => {
+      const target = fcAddDays(n);
+      return all.filter((c) => state.fcSR[c.id] && state.fcSR[c.id].due === target).length;
+    };
+    srBox.innerHTML = `<div class="fc-stat-list">
+      <div class="fc-stat-item"><span>Vencidos ou novos</span><strong>${due}</strong></div>
+      <div class="fc-stat-item"><span>Vencem amanhã</span><strong>${inXDays(1)}</strong></div>
+      <div class="fc-stat-item"><span>Vencem em 3 dias</span><strong>${inXDays(3)}</strong></div>
+      <div class="fc-stat-item"><span>Vencem em 7 dias</span><strong>${inXDays(7)}</strong></div>
+    </div>`;
+
+    const recent = [...log].slice(-8).reverse();
+    const recentBox = document.getElementById("fc-stats-recent");
+    if (!recent.length) {
+      recentBox.innerHTML = `<p class="fc-empty">Nenhuma avaliação ainda. Abra Flashcards, vire um cartão e avalie com “Acertei” ou “Errei”.</p>`;
+    } else {
+      recentBox.innerHTML = `<div class="fc-stat-list">${recent
+        .map((e) => {
+          const card = all.find((c) => c.id === e.id);
+          const subj = card ? getSubject(getSubjId(card)) : null;
+          const badge = e.ok ? `<span class="badge badge-teal">Acertou</span>` : `<span class="badge badge-red">Errou</span>`;
+          return `<div class="fc-stat-item"><span>${esc(card ? card.q : e.id)}<br><small>${subj ? esc(subj.short) + " · " : ""}${formatDateBR(e.day)}</small></span>${badge}</div>`;
+        })
+        .join("")}</div>`;
+    }
   }
 
   function renderDashboard() {
@@ -765,11 +903,20 @@
 
   function getFilteredDeck() {
     const reviewOnly = document.getElementById("fc-review-only").checked;
+    const srMode = document.getElementById("fc-sr-mode")?.checked;
     let deck = getAllFlashcards().filter((c) => {
       if (fcSubjectFilter !== "all" && getSubjId(c) !== fcSubjectFilter) return false;
       if (reviewOnly && state.fcStatus[c.id] !== "revisar") return false;
+      if (srMode && !fcIsDue(c.id)) return false;
       return true;
     });
+    if (srMode) {
+      deck = [...deck].sort((a, b) => {
+        const da = state.fcSR[a.id]?.due || "";
+        const db = state.fcSR[b.id]?.due || "";
+        return da < db ? -1 : da > db ? 1 : 0;
+      });
+    }
     if (fcDeckOrder) {
       const map = new Map(deck.map((c) => [c.id, c]));
       const ordered = fcDeckOrder.map((id) => map.get(id)).filter(Boolean);
@@ -796,8 +943,10 @@
       document.getElementById("fc-question").textContent = "Nenhum flashcard para o filtro atual.";
       document.getElementById("fc-answer").textContent = "—";
       delBtn.hidden = true;
-      document.getElementById("fc-status").textContent =
-        "Nenhum card neste filtro. Troque a disciplina ou desmarque “Apenas marcados para revisar”.";
+      const srOn = document.getElementById("fc-sr-mode")?.checked;
+      document.getElementById("fc-status").textContent = srOn
+        ? "Nada vencido para hoje. Volte amanhã ou desmarque a revisão espaçada."
+        : "Nenhum card neste filtro. Troque a disciplina ou desmarque “Apenas marcados para revisar”.";
       const prog = document.getElementById("fc-progress");
       prog.setAttribute("aria-valuenow", "0");
       document.getElementById("fc-progress-fill").style.width = "0%";
@@ -825,8 +974,10 @@
     document.getElementById("fc-progress-fill").style.width = pct + "%";
     const done = deck.filter((c) => state.fcStatus[c.id] === "dominado").length;
     const review = deck.filter((c) => state.fcStatus[c.id] === "revisar").length;
+    const srOn2 = document.getElementById("fc-sr-mode")?.checked;
+    const srText = srOn2 ? ` · revisão: ${fcDueLabel(card.id)}` : "";
     document.getElementById("fc-status").textContent =
-      `${subj.name} · card ${fcIndex + 1} de ${deck.length} · ${done} dominados · ${review} para revisar`;
+      `${subj.name} · card ${fcIndex + 1} de ${deck.length} · ${done} dominados · ${review} para revisar${srText}`;
 
     renderFcSummary();
     renderFcGrid(deck);
@@ -875,7 +1026,14 @@
             : st === "revisar"
               ? `<span class="badge badge-red">Revisar</span>`
               : `<span class="badge badge-neutral">Novo</span>`;
-        return `<button type="button" class="fc-mini ${i === fcIndex ? "current" : ""}" data-fc-jump="${i}" aria-label="Estudar: ${esc(c.q)}"><span class="fc-mini-q">${esc(c.q)}</span><span class="fc-mini-meta"><span class="badge badge-primary">${esc(subj.short)}</span>${badge}</span></button>`;
+        const dueBadge = fcIsDue(c.id) ? `<span class="badge badge-teal">Revisar hoje</span>` : "";
+        const editBtn = c.custom
+          ? `<button type="button" class="fc-mini-btn" data-fc-edit="${esc(c.id)}" aria-label="Editar flashcard: ${esc(c.q)}">Editar</button>`
+          : `<span class="badge badge-neutral">Exemplo</span>`;
+        const delBtn = c.custom
+          ? `<button type="button" class="fc-mini-btn danger" data-fc-delete="${esc(c.id)}" aria-label="Excluir flashcard: ${esc(c.q)}">Excluir</button>`
+          : "";
+        return `<div class="fc-mini ${i === fcIndex ? "current" : ""} ${fcIsDue(c.id) ? "due" : ""}" role="group" aria-label="Flashcard de ${esc(subj.name)}"><button type="button" class="fc-mini-main" data-fc-jump="${i}" aria-label="Estudar: ${esc(c.q)}" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:8px;flex:1;width:100%;"><span class="fc-mini-q">${esc(c.q)}</span><span class="fc-mini-meta"><span class="badge badge-primary">${esc(subj.short)}</span>${badge}${dueBadge}</span></button><span class="fc-mini-actions">${editBtn}${delBtn}</span></div>`;
       })
       .join("");
     grid.querySelectorAll("[data-fc-jump]").forEach((btn) => {
@@ -885,6 +1043,47 @@
         document.getElementById("flashcard").focus();
       });
     });
+    grid.querySelectorAll("[data-fc-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => startEditFlashcard(btn.dataset.fcEdit));
+    });
+    grid.querySelectorAll("[data-fc-delete]").forEach((btn) => {
+      btn.addEventListener("click", () => deleteFlashcardById(btn.dataset.fcDelete));
+    });
+  }
+
+  function startEditFlashcard(id) {
+    const card = getAllFlashcards().find((c) => c.id === id);
+    if (!card) return;
+    document.getElementById("fc-edit-id").value = id;
+    document.getElementById("fc-new-subj").value = getSubjId(card);
+    document.getElementById("fc-new-q").value = card.q;
+    document.getElementById("fc-new-a").value = card.a;
+    document.getElementById("fc-form-title").textContent = "Editar Flashcard";
+    document.getElementById("fc-form-submit").textContent = "Salvar alterações";
+    document.getElementById("fc-edit-cancel").hidden = false;
+    document.getElementById("fc-new-q").focus();
+    document.getElementById("fc-form").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function resetFcForm() {
+    document.getElementById("fc-edit-id").value = "";
+    document.getElementById("fc-form").reset();
+    document.getElementById("fc-form-title").textContent = "Criar Novo Flashcard";
+    document.getElementById("fc-form-submit").textContent = "Adicionar flashcard";
+    document.getElementById("fc-edit-cancel").hidden = true;
+  }
+
+  function deleteFlashcardById(id) {
+    const card = getAllFlashcards().find((c) => c.id === id);
+    if (!card || !card.custom) return;
+    if (!window.confirm(`Excluir o flashcard "${card.q}"?`)) return;
+    state.customFlashcards = state.customFlashcards.filter((x) => x.id !== id);
+    delete state.fcStatus[id];
+    delete state.fcSR[id];
+    saveState();
+    if (document.getElementById("fc-edit-id").value === id) resetFcForm();
+    renderFlashcard();
+    toast("Flashcard excluído.");
   }
 
   function updateDiscursivaCalc() {
@@ -1279,6 +1478,10 @@
       fcIndex = 0;
       renderFlashcard();
     });
+    document.getElementById("fc-sr-mode").addEventListener("change", () => {
+      fcIndex = 0;
+      renderFlashcard();
+    });
     document.getElementById("fc-review-only").addEventListener("change", () => {
       fcIndex = 0;
       renderFlashcard();
@@ -1343,7 +1546,9 @@
     document.getElementById("fc-mark-review").addEventListener("click", () => {
       const deck = getFilteredDeck();
       if (!deck[fcIndex]) return;
-      state.fcStatus[deck[fcIndex].id] = "revisar";
+      const cardId = deck[fcIndex].id;
+      state.fcStatus[cardId] = "revisar";
+      fcGradeCard(cardId, false);
       saveState();
       fcIndex += 1;
       renderFlashcard();
@@ -1352,7 +1557,9 @@
     document.getElementById("fc-mark-done").addEventListener("click", () => {
       const deck = getFilteredDeck();
       if (!deck[fcIndex]) return;
-      state.fcStatus[deck[fcIndex].id] = "dominado";
+      const cardId = deck[fcIndex].id;
+      state.fcStatus[cardId] = "dominado";
+      fcGradeCard(cardId, true);
       saveState();
       fcIndex += 1;
       renderFlashcard();
@@ -1362,23 +1569,45 @@
       const deck = getFilteredDeck();
       const card = deck[fcIndex];
       if (!card || !card.custom) return;
-      state.customFlashcards = state.customFlashcards.filter((x) => x.id !== card.id);
-      delete state.fcStatus[card.id];
-      saveState();
-      renderFlashcard();
-      toast("Flashcard excluído.");
+      deleteFlashcardById(card.id);
+    });
+    document.getElementById("fc-edit-cancel").addEventListener("click", () => {
+      resetFcForm();
     });
     document.getElementById("fc-form").addEventListener("submit", (ev) => {
       ev.preventDefault();
+      const editId = document.getElementById("fc-edit-id").value;
+      const subjectId = document.getElementById("fc-new-subj").value;
+      const q = document.getElementById("fc-new-q").value.trim();
+      const a = document.getElementById("fc-new-a").value.trim();
+      if (editId) {
+        const idx = state.customFlashcards.findIndex((x) => x.id === editId);
+        if (idx >= 0) {
+          state.customFlashcards[idx] = { ...state.customFlashcards[idx], subjectId, q, a };
+          saveState();
+          resetFcForm();
+          fcSubjectFilter = "all";
+          document.getElementById("fc-subject-filter").value = "all";
+          const deckNow = getFilteredDeck();
+          const pos = deckNow.findIndex((c) => c.id === editId);
+          fcIndex = pos >= 0 ? pos : 0;
+          renderFlashcard();
+          toast("Flashcard atualizado.");
+          return;
+        }
+        toast("Card de exemplo não pode ser editado. Crie um card próprio para editar.");
+        resetFcForm();
+        return;
+      }
       state.customFlashcards.push({
         id: "cfc-" + Date.now(),
-        subjectId: document.getElementById("fc-new-subj").value,
-        q: document.getElementById("fc-new-q").value.trim(),
-        a: document.getElementById("fc-new-a").value.trim(),
+        subjectId,
+        q,
+        a,
         custom: true
       });
       saveState();
-      ev.target.reset();
+      resetFcForm();
       fcIndex = Math.max(0, getFilteredDeck().length - 1);
       renderFlashcard();
       toast("Flashcard criado.");
